@@ -1,0 +1,442 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}*{box-sizing:border-box}</style></head><body><title>דירה D בתלת מימד</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-screen studio. 3D stage fills the screen, control panel docks at the side (below on phones). */
+:root{
+  --bg:#efe9df; --panel:#faf7f2; --line:#d9cfbf; --fg:#2e2620; --muted:#75685b;
+  --accent:#7a5a44; --accent-fg:#fff; --stage:#dfe5e6; --chip:#e9dfd0;
+  --font:'Heebo','Arial Hebrew',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1d1916; --panel:#26211d; --line:#40372f; --fg:#efe7dc; --muted:#a99a8a;
+  --accent:#c9a27f; --accent-fg:#1d1916; --stage:#2b3032; --chip:#342c26; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#1d1916; --panel:#26211d; --line:#40372f; --fg:#efe7dc; --muted:#a99a8a;
+  --accent:#c9a27f; --accent-fg:#1d1916; --stage:#2b3032; --chip:#342c26; color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:row}
+#stageWrap{flex:1;min-width:0;position:relative;background:var(--stage)}
+#stage{width:100%;height:100%;display:block;touch-action:none}
+#topbar{position:absolute;inset:0 0 auto 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+#topbar>*{pointer-events:auto}
+#topbar h1{font-size:16px;font-weight:700;margin:0 0 0 8px}
+#hint{position:absolute;bottom:8px;inset-inline:0;text-align:center;color:var(--muted);font-size:12px;pointer-events:none;padding-inline:16px}
+#panel{width:340px;max-width:100%;background:var(--panel);border-inline-end:1px solid var(--line);overflow-y:auto;
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:8px}
+details{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+summary{cursor:pointer;font-weight:700;padding:8px 10px}
+.sec{padding:4px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row label{flex:1;min-width:0}
+button,select,input[type=number]{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
+input[type=number]{width:70px;cursor:text}
+.seg{display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.seg button{border:0;border-radius:0;flex:1}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-variant-numeric:tabular-nums}
+.stat b{font-weight:500}
+.muted{color:var(--muted);font-size:12.5px}
+ul{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:760px){
+  #app{flex-direction:column-reverse}
+  #panel{width:auto;height:46%;border-inline-end:0;border-top:1px solid var(--line)}
+  #topbar h1{width:100%}
+}
+</style>
+
+<div id="app" dir="rtl" lang="he">
+  <aside id="panel">
+    <details open>
+      <summary>תכנון הדירה</summary>
+      <div class="sec">
+        <div class="seg" role="group" aria-label="מצב תכנון">
+          <button id="layEx">מצב קיים</button><button id="layProp">חלופה מוצעת</button>
+        </div>
+        <div id="propOpts" style="display:contents">
+          <div><label for="dShift">הרחבת פינת האוכל על חשבון חדר הרחצה: <b id="dVal"></b> ס"מ</label>
+            <input type="range" id="dShift" min="0" max="60" step="5"></div>
+          <label class="row"><input type="checkbox" id="wcCancel"> ביטול שירותי אורחים והגדלת חדר השירות</label>
+          <label class="row"><input type="checkbox" id="luxe"> חדר רחצה מפנק בחדר ההורים</label>
+        </div>
+        <label class="row"><input type="checkbox" id="swap"> להחליף בין חדר 2 הבנות לחדר הנערה</label>
+        <div class="stat" id="stats"></div>
+      </div>
+    </details>
+    <details>
+      <summary>דלתות ותצוגה</summary>
+      <div class="sec">
+        <div class="seg" role="group" aria-label="כיווני דלתות">
+          <button id="drEx">דלתות לפי התוכנית</button><button id="drRec">דלתות מומלצות</button>
+        </div>
+        <div><label for="cut">גובה חתך הקירות: <b id="cutVal"></b> ס"מ</label>
+          <input type="range" id="cut" min="20" max="271" step="1"></div>
+        <label class="row"><input type="checkbox" id="labels"> שמות חדרים ושטחים</label>
+      </div>
+    </details>
+    <details open>
+      <summary>חומרים וצבעים</summary>
+      <div class="sec">
+        <div class="row" id="presets"></div>
+        <div class="row"><label for="mLow">ארונות תחתונים ואי</label><input type="color" id="mLow"></div>
+        <div class="row"><label for="mUp">ארונות עליונים וגבוהים</label><input type="color" id="mUp"></div>
+        <div class="row"><label for="mTop">משטח עבודה</label><input type="color" id="mTop"></div>
+        <div class="row"><label for="mFloor">ריצוף</label><input type="color" id="mFloor"></div>
+        <div class="row"><label for="mWet">ריצוף חדרים רטובים</label><input type="color" id="mWet"></div>
+        <div class="row"><label for="mWall">קירות</label><input type="color" id="mWall"></div>
+      </div>
+    </details>
+    <details open>
+      <summary>ריהוט</summary>
+      <div class="sec">
+        <div class="muted" id="selNone">לחיצה על רהיט בוחרת אותו. גרירה מזיזה אותו על הרצפה.</div>
+        <div id="selBox" hidden style="display:flex;flex-direction:column;gap:8px">
+          <b id="selName"></b>
+          <div class="row">
+            <button id="rot">סיבוב 90°</button><button id="del">מחיקה</button>
+            <input type="color" id="selColor" aria-label="צבע הרהיט">
+          </div>
+          <div class="row"><label for="selW">אורך (ס"מ)</label><input type="number" id="selW" min="20" max="500" step="5"></div>
+          <div class="row"><label for="selD">עומק (ס"מ)</label><input type="number" id="selD" min="20" max="500" step="5"></div>
+        </div>
+        <div class="row">
+          <select id="addType" aria-label="סוג רהיט להוספה"></select><button id="add">הוספה</button>
+        </div>
+        <button id="reset">איפוס כל השינויים</button>
+      </div>
+    </details>
+    <details>
+      <summary>המלצות תכנון</summary>
+      <div class="sec">
+        <ul>
+          <li><b>פינת אוכל:</b> הזזת הקיר ב-50 ס"מ מרחיבה את הגומחה מ-231 ל-281 ס"מ ומאפשרת שולחן 240×100 ל-8 סועדים עם מעבר נוח משני הצדדים.</li>
+          <li><b>חדר רחצה כללי:</b> נשאר ברוחב 130 ס"מ עם מקלחון הליכה 130×90 במקום אמבטיה. מתחת ל-120 ס"מ החדר הופך צפוף, ולכן המחוון מוגבל ל-60.</li>
+          <li><b>חדר שירות:</b> לפי התוכנית נכנסים אליו כיום דרך חדר הרחצה. בביטול שירותי האורחים הוא גדל מכ-2.4 לכ-4.3 מ"ר ומקבל דלת ישירה מהמסדרון, כך שאפשר לכבס גם כשמישהו מתקלח.</li>
+          <li><b>המחיר של הביטול:</b> בדירה נשארות אסלה בחדר הרחצה הכללי ואסלה בחדר ההורים. ל-4 ילדים ולאורחים כדאי לשקול זאת לפני החתימה על שינוי הדיירים.</li>
+          <li><b>מטבח:</b> כיריים באי מחייבות קולט אדים תלוי או כיריים עם יניקה אינטגרלית, ונקודת חשמל או גז ברצפה. מדיח אינטגרלי ומערכת מים תת כיורית דורשים נקודות מים, ניקוז ושקע בארון הכיור.</li>
+          <li><b>דלתות חדרים רטובים:</b> דלת הזזה (כיס) לחדר הרחצה, לחדר השירות ולחדר הרחצה של ההורים. חוסכת כ-0.6 מ"ר בכל חדר ולא חוסמת מסדרון ברוחב 100 ס"מ.</li>
+          <li><b>דלתות חדרי שינה:</b> ציר בצד הקרוב לקיר הניצב, כך שהדלת נפתחת אל הקיר, לא חוסמת ארון ולא חושפת את המיטה מהמסדרון.</li>
+          <li><b>דלת ממ"ד:</b> דלת ההדף נפתחת החוצה לפי תקנות פיקוד העורף ואין לשנות את כיוונה. אפשר להוסיף דלת פנים רגילה.</li>
+          <li><b>לאימות מול אדריכל וקבלן:</b> המודל נבנה מסריקת התוכנית ומצילומה, בסטייה של כמה סנטימטרים. הזזת קירות רטובים מחייבת בדיקת קולטנים, נקזים ואוורור. אין להזמין נגרות לפי המודל.</li>
+        </ul>
+      </div>
+    </details>
+  </aside>
+  <div id="stageWrap">
+    <canvas id="stage"></canvas>
+    <div id="topbar">
+      <h1>דירה D</h1>
+      <button id="vIso">תלת מימד</button>
+      <button id="vTop">מבט על</button>
+      <select id="goto" aria-label="מעבר לחדר"></select>
+    </div>
+    <div id="hint">גרירה: סיבוב המבט. גלגלת: זום. לחצן ימני: הזזה.</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const H=271, KEY='apt-d-3d-v1';
+const PRESETS={
+  'סהרה ונס קפה':{low:'#8a6a52',up:'#dccdb2',top:'#efe8dc',floor:'#cbb698',wet:'#b9b3a8',wall:'#f4efe6'},
+  'אגוז ושמנת':{low:'#5e4636',up:'#efe6d6',top:'#d9d2c6',floor:'#b89b78',wet:'#a9a59d',wall:'#f6f2ea'},
+  'גרפיט ואלון':{low:'#3d4246',up:'#c9b79c',top:'#e6e4e0',floor:'#c2ab8c',wet:'#8f9698',wall:'#eeeeea'}
+};
+const DEF={layout:'prop',d:50,wc:true,luxe:true,swap:false,doors:'rec',cut:150,labels:true,
+  mat:Object.assign({},PRESETS['סהרה ונס קפה']),mods:{},added:[]};
+let S=JSON.parse(JSON.stringify(DEF));
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j) S=Object.assign(S,j,{mat:Object.assign({},DEF.mat,j.mat||{})});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- geometry of the plan (cm; x right, y down as in the drawing) ---------- */
+const P=()=>{const prop=S.layout==='prop';return{prop,d:prop?S.d:0,wcC:prop&&S.wc,lux:prop&&S.luxe,rec:S.doors==='rec'}};
+function doorList(){const p=P(),R=p.rec;return[
+  {ax:'h',line:-400,a:150,b:250,hinge:'a',side:1,c:'#5b4636'},
+  {ax:'v',line:110,a:-140,b:-70,hinge:'a',side:1,c:'#7d858c'},
+  {ax:'h',line:63,a:604,b:684,hinge:'b',side:-1,slide:R},
+  {ax:'h',line:63,a:p.wcC?729:734,b:p.wcC?809:804,hinge:'a',side:-1,slide:R},
+  !p.wcC&&{ax:'v',line:699,a:-135,b:-65,hinge:'a',side:1,slide:R},
+  {ax:'h',line:173,a:800,b:880,hinge:R?'b':'a',side:1},
+  {ax:'h',line:173,a:1031,b:1111,hinge:R?'a':'b',side:1},
+  {ax:'v',line:1124,a:78,b:158,hinge:R?'b':'a',side:1},
+  {ax:'v',line:1337,a:p.lux?240:327,b:p.lux?310:397,hinge:'a',side:1,slide:R||p.lux}
+].filter(Boolean)}
+const win=(a,b,sill)=>({a,b,sill:sill==null?105:sill,head:230});
+function wallList(){const p=P(),d=p.d,W=[];const w=(x1,y1,x2,y2,ops)=>W.push({x1,y1,x2,y2,ops:ops||[]});
+  w(-35,0,0,523);
+  w(-35,488,1517,523,[win(105,205),win(275,535,0),win(709,849),win(1057,1157),win(1207,1307)]);
+  w(1482,-152,1517,488,[win(-64,76),win(200,300,140)]);
+  w(1094,-152,1482,-117); w(1094,-117,1129,13); w(914,-22,1094,13); w(879,-231,914,13);
+  w(283,-231,879,-189); w(283,-417,325,-231); w(95,-417,283,-382);
+  w(-218,-412,95,-382); w(-218,-382,-188,0); w(-188,-43,125,0,[win(-146,-46)]); w(95,-382,125,-43);
+  w(504+d,-189,514+d,68); w(694,-189,704,58); w(504+d,58,889,68);
+  if(!p.wcC) w(704,-50,879,-40);
+  w(879,13,889,68); w(650,168,1482,178); w(650,178,663,488); w(958,178,967,488);
+  w(1332,178,1342,488); w(1119,13,1129,168);
+  return W}
+function roomList(){const p=P(),d=p.d,sw=S.swap;
+  return[
+  {n:'סלון ומטבח',r:[0,0,650,488],lab:[400,120],area:(504*488+146*420)/1e4,f:'main',extra:[[504,68,650,488]],cut:[504,0,650,68]},
+  {n:'מבואה',r:[125,-382,283,0],f:'main'},
+  {n:'פינת אוכל',r:[283,-189,504+d,68],f:'main',area:(221+d)*257/1e4,lab:[(283+504+d)/2,-150]},
+  {n:'מסדרון',r:[650,68,889,168],f:'main',extra:[[889,13,1119,168]],nolab:1},
+  {n:'ממ"ד, נער מתבגר',r:[-188,-382,95,-43],f:'main'},
+  {n:sw?'חדר נערה (12)':'חדר הבנות (4, 9)',r:[663,178,958,488],f:'main'},
+  {n:'חדר הורים',r:[967,178,1332,488],f:'main'},
+  {n:sw?'חדר הבנות (4, 9)':'חדר נערה (12)',r:[1129,-117,1482,168],f:'main'},
+  {n:'חדר רחצה',r:[514+d,-189,694,58],f:'wet'},
+  {n:'חדר שירות',r:[704,-189,879,p.wcC?58:-50],f:'wet'},
+  !p.wcC&&{n:'שירותי אורחים',r:[704,-40,879,58],f:'wet'},
+  {n:'רחצת הורים',r:[1342,178,1482,488],f:'wet'},
+  {n:'מרפסת',r:[95,523,650,768],f:'bal'}
+  ].filter(Boolean)}
+
+/* ---------- default furniture; (x,y)=centre, r=quarter turns (back faces: 0 up, 1 right, 2 down, 3 left) ---------- */
+function defaults(){const p=P(),d=p.d,sw=S.swap,L=[];
+  const a=(id,t,x,y,r,w,dd,c,o)=>L.push(Object.assign({id,t,x,y,r,w,d:dd,c},o||{}));
+  // kitchen
+  a('k_tall','tall',32,50,3,100,65,'@up');
+  a('k_run','counter',30,264,3,328,60,'@low',{sink:60,dw:1});
+  a('k_upper','upper',17,264,3,328,35,'@up');
+  a('k_run2','counter',148,458,2,175,60,'@low');
+  a('k_island','island',215,225,3,220,100,'@low');
+  a('k_st1','stool',292,165,1,38,38,'#3a332d'); a('k_st2','stool',292,225,1,38,38,'#3a332d'); a('k_st3','stool',292,285,1,38,38,'#3a332d');
+  // dining
+  const big=d>=40;
+  a('dining','dining',(283+504+d)/2,big?-45:-65,1,big?240:180,big?100:90,'#9a7b5f');
+  // living
+  a('sofa','sofa',400,300,3,270,95,'#b7ab9b'); a('rug','rug',520,300,0,190,270,'#d9cdbb');
+  a('coffee','coffee',515,300,0,60,110,'#6b5544'); a('tv','tv',628,300,1,180,40,'#4a4038');
+  a('plant1','plant',615,455,0,45,45,'#5f7f55'); a('arm','armchair',470,115,0,85,85,'#8a6a52');
+  a('bal_t','dining',372,648,0,120,80,'#77706a'); a('plant2','plant',612,725,0,45,45,'#5f7f55');
+  // mamad: teen boy
+  a('m_bed','bed',-128,-282,0,120,200,'#34475e'); a('m_ward','wardrobe',65,-302,1,160,60,'#d8d2c8');
+  a('m_desk','deskpc',-96,-74,2,160,60,'#3d4246'); a('m_chair','chair',-96,-125,0,45,45,'#22272b');
+  a('m_shelf','shelf',-173,-125,3,100,30,'#3d4246'); a('m_rug','rug',-20,-160,0,120,160,'#6f7d8c');
+  // girls x2 and girl 12, swappable between bedroom 3 (left) and bedroom 2 (right)
+  if(!sw){
+    a('g_bed1','bed',708,393,2,90,190,'#e3a7b5'); a('g_bed2','bed',913,393,2,90,190,'#b9a3d6');
+    a('g_ward','wardrobe',723,208,0,120,60,'#f1ece4'); a('g_desk','desk',933,236,1,100,50,'#f1ece4');
+    a('g_chair','chair',890,236,3,42,42,'#e3a7b5'); a('g_rug','rug',810,390,0,100,170,'#f2d9de'); a('g_shelf','shelf',810,472,2,95,30,'#f1ece4');
+    a('t_bed','bed',1300,-17,0,120,200,'#8fb5a8'); a('t_desk','deskpc',1452,6,1,140,55,'#f1ece4');
+    a('t_chair','chair',1400,6,3,45,45,'#8fb5a8'); a('t_ward','wardrobe',1159,-37,3,160,60,'#f1ece4');
+    a('t_van','shelf',1410,150,2,110,35,'#e2d6c4'); a('t_rug','rug',1300,110,0,160,90,'#dfe9e4');
+  }else{
+    a('g_bed1','bed',1184,-22,0,90,190,'#e3a7b5'); a('g_bed2','bed',1429,-22,0,90,190,'#b9a3d6');
+    a('g_desk','desk',1306,-92,0,110,50,'#f1ece4'); a('g_chair','chair',1306,-45,2,42,42,'#e3a7b5');
+    a('g_ward','wardrobe',1400,138,2,150,60,'#f1ece4'); a('g_rug','rug',1306,60,0,120,120,'#f2d9de');
+    a('t_bed','bed',723,388,2,120,200,'#8fb5a8'); a('t_desk','deskpc',930,400,1,130,55,'#f1ece4');
+    a('t_chair','chair',880,400,3,45,45,'#8fb5a8'); a('t_ward','wardrobe',733,208,0,140,60,'#f1ece4'); a('t_rug','rug',840,330,0,90,150,'#dfe9e4');
+  }
+  // parents
+  a('p_bed','bed',1067,353,3,160,200,'#c9b79c'); a('p_n1','nightstand',990,248,3,45,40,'#8a6a52'); a('p_n2','nightstand',990,458,3,45,40,'#8a6a52');
+  a('p_ward','wardrobe',1226,208,0,210,60,'#e6dccb'); a('p_dress','shelf',1312,440,1,90,40,'#8a6a52',{h:85});
+  if(p.lux){ a('e_van','vanity',1412,204,0,140,52,'#8a6a52',{dbl:1}); a('e_wc','toilet',1452,285,1,38,56,'#ffffff');
+    a('e_sh','shower',1412,414,2,140,148,'#d7d2ca',{bench:1}); }
+  else{ a('e_van','vanity',1412,203,0,80,48,'#f1ece4'); a('e_wc','toilet',1452,300,1,38,56,'#ffffff'); a('e_sh','shower',1412,448,2,140,80,'#e8e8e8'); }
+  // main bathroom
+  const x0=514+d,bw=180-d;
+  if(p.prop){ a('b_sh','shower',(x0+694)/2,-144,0,bw,90,'#d7d2ca'); a('b_van','vanity',x0+23,-5,3,80,46,'#8a6a52'); a('b_wc','toilet',x0+28,-76,3,38,56,'#ffffff'); }
+  else{ a('b_tub','tub',604,-151,0,180,75,'#ffffff'); a('b_van','vanity',539,-5,3,80,50,'#f1ece4'); a('b_wc','toilet',542,-80,3,38,56,'#ffffff'); }
+  // service room and guest WC
+  a('s_wash','washer',736,-158,0,60,60,'#f4f4f4'); a('s_dry','washer',798,-158,0,60,60,'#f4f4f4');
+  if(p.wcC){ a('s_cab','wardrobe',849,-40,1,170,58,'@up'); a('s_sink','counter',732,-60,3,90,55,'@low',{sink:0}); }
+  else{ a('s_cab','wardrobe',850,-120,1,130,50,'@up'); a('w_wc','toilet',851,10,1,38,56,'#ffffff'); a('w_sink','vanity',722,26,3,45,32,'#f1ece4'); }
+  return L}
+function items(){return defaults().map(i=>S.mods[i.id]?Object.assign(i,S.mods[i.id]):i).filter(i=>!i.del).concat(S.added)}
+const NAMES={bed:'מיטה',wardrobe:'ארון',desk:'שולחן כתיבה',deskpc:'שולחן כתיבה עם מסך',chair:'כיסא',dining:'שולחן אוכל',sofa:'ספה',armchair:'כורסה',rug:'שטיח',
+  coffee:'שולחן סלון',tv:'מזנון וטלוויזיה',plant:'עציץ',shelf:'כוננית',nightstand:'שידת לילה',toilet:'אסלה',vanity:'ארון אמבטיה וכיור',shower:'מקלחון הליכה',
+  tub:'אמבטיה',washer:'מכונת כביסה / מייבש',counter:'ארון מטבח תחתון (בקו הכיור: מדיח אינטגרלי ומערכת מים תת כיורית)',upper:'ארונות עליונים',tall:'ארון גבוה ומקרר אינטגרלי',island:'אי עם כיריים',stool:'כיסא בר'};
+const ADDABLE={bed:[90,190,'#c9b79c'],wardrobe:[120,60,'#f1ece4'],desk:[120,60,'#f1ece4'],chair:[45,45,'#8a6a52'],dining:[160,90,'#9a7b5f'],sofa:[200,90,'#b7ab9b'],
+  armchair:[85,85,'#8a6a52'],rug:[160,230,'#d9cdbb'],coffee:[60,100,'#6b5544'],tv:[160,40,'#4a4038'],plant:[45,45,'#5f7f55'],shelf:[90,30,'#f1ece4'],nightstand:[45,40,'#8a6a52']};
+
+/* ---------- three.js scene ---------- */
+const canvas=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,10,30000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.maxPolarAngle=Math.PI/2-0.03; controls.minDistance=150; controls.maxDistance=4500;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8f8068,0.56));
+const sun=new THREE.DirectionalLight(0xfff3df,0.5); sun.position.set(200,1900,1100); sun.target.position.set(650,0,50);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); const sc=sun.shadow.camera; sc.left=-1300;sc.right=1300;sc.top=1100;sc.bottom=-1100;sc.near=100;sc.far=4500;
+sun.shadow.bias=-0.0006; sun.shadow.normalBias=2; scene.add(sun,sun.target);
+const world=new THREE.Group(), furn=new THREE.Group(); scene.add(world,furn);
+function stageColor(){scene.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#dfe5e6')}
+stageColor(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{stageColor();draw()});
+new MutationObserver(()=>{stageColor();draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+let mcache={};
+const col=c=>c&&c[0]==='@'?S.mat[c.slice(1)]:c;
+function M(c,o){c=col(c);const k=c+JSON.stringify(o||0);return mcache[k]||(mcache[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82,metalness:.02},o||{})))}
+const GLASS=()=>M('#a9cbd6',{transparent:true,opacity:.28,roughness:.1});
+const unit=new THREE.BoxGeometry(1,1,1), cyl=new THREE.CylinderGeometry(.5,.5,1,20), sph=new THREE.SphereGeometry(.5,16,12);
+// box in plan coordinates: x1..x2, y1..y2, heights z0..z1
+function box(g,x1,y1,x2,y2,z0,z1,m,noShadow){if(z1<=z0||x2<=x1||y2<=y1)return;const b=new THREE.Mesh(unit,m);b.scale.set(x2-x1,z1-z0,y2-y1);
+  b.position.set((x1+x2)/2,(z0+z1)/2,(y1+y2)/2);if(!noShadow){b.castShadow=true;b.receiveShadow=true}else b.receiveShadow=true;g.add(b);return b}
+// local box for furniture: size w,h,d centred at x,z, sitting at height y
+function B(g,w,h,d,x,y,z,c,o){const b=new THREE.Mesh(unit,c.isMaterial?c:M(c,o));b.scale.set(w,h,d);b.position.set(x,y+h/2,z);b.castShadow=true;b.receiveShadow=true;g.add(b);return b}
+function C(g,r,h,x,y,z,c,geo){const b=new THREE.Mesh(geo||cyl,M(c));b.scale.set(r*2,h,r*2);b.position.set(x,y+h/2,z);b.castShadow=true;g.add(b);return b}
+
+function buildWalls(){const cut=S.cut,wm=M('@wall'),dl=doorList();
+  wallList().forEach(w=>{const hor=(w.x2-w.x1)>=(w.y2-w.y1);const s=hor?w.x1:w.y1,e=hor?w.x2:w.y2,p1=hor?w.y1:w.x1,p2=hor?w.y2:w.x2;
+    const ops=w.ops.slice();
+    dl.forEach(d=>{if((d.ax==='h')===hor&&d.line>=p1&&d.line<=p2&&d.a>=s-1&&d.b<=e+1)ops.push({a:d.a,b:d.b,sill:0,head:210,door:1})});
+    ops.sort((a,b)=>a.a-b.a);
+    const seg=(a,b,z0,z1,m)=>hor?box(world,a,p1,b,p2,z0,Math.min(z1,cut),m):box(world,p1,a,p2,b,z0,Math.min(z1,cut),m);
+    let pos=s;
+    ops.forEach(o=>{seg(pos,o.a,0,H,wm);seg(o.a,o.b,0,o.sill,wm);seg(o.a,o.b,o.head,H,wm);
+      if(!o.door){const mid=(p1+p2)/2;const g=hor?box(world,o.a,mid-2,o.b,mid+2,o.sill,Math.min(o.head,cut),GLASS(),1):box(world,mid-2,o.a,mid+2,o.b,o.sill,Math.min(o.head,cut),GLASS(),1);if(g)g.castShadow=false}
+      pos=o.b});
+    seg(pos,e,0,H,wm)});
+  // balcony railing
+  const g=GLASS();[[95,764,650,768],[95,523,99,768],[646,523,650,768]].forEach(r=>{const b=box(world,r[0],r[1],r[2],r[3],0,Math.min(105,cut),g,1)});
+}
+function buildFloors(){const fm={main:M('@floor'),wet:M('@wet',{roughness:.5}),bal:M('#b9b2a6')};
+  roomList().forEach(r=>{const e=r.f==='main'?6:(r.f==='wet'?4:0),z=r.f==='wet'?.5:0;
+    [r.r].concat(r.extra||[]).forEach(q=>box(world,q[0]-e,q[1]-e,q[2]+e,q[3]+e,-12,z,fm[r.f],1));
+    if(S.labels&&!r.nolab){const a=r.area||((r.r[2]-r.r[0])*(r.r[3]-r.r[1])/1e4);const lp=r.lab||[(r.r[0]+r.r[2])/2,(r.r[1]+r.r[3])/2];label(r.n,a.toFixed(1)+' מ"ר',lp[0],lp[1])}});
+}
+function label(t1,t2,x,y){const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.direction='rtl';g.textAlign='center';
+  g.fillStyle='rgba(38,32,27,.78)';const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill()};
+  g.font='700 54px Heebo, Arial';const w=Math.min(500,Math.max(g.measureText(t1).width,200)+50);rr(256-w/2,6,w,148,26);
+  g.fillStyle='#fff';g.fillText(t1,256,70);g.font='400 44px Heebo, Arial';g.fillStyle='#e7d7c2';g.fillText(t2,256,128);
+  const tx=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(190,59,1);s.position.set(x,Math.min(S.cut,H)+45,y);s.renderOrder=10;world.add(s)}
+function buildDoors(){const cut=S.cut;doorList().forEach(d=>{const w=d.b-d.a,hor=d.ax==='h';const hp=d.hinge==='a'?d.a:d.b,dirS=d.hinge==='a'?1:-1;
+    const dir=hor?[dirS,0]:[0,dirS],sd=hor?[0,d.side]:[d.side,0];const g=new THREE.Group();const hh=Math.min(205,cut);if(hh<=0)return;
+    const leaf=new THREE.Mesh(unit,M(d.c||'#e9e2d6'));leaf.scale.set(w,hh,4);leaf.position.set(w/2,hh/2,0);leaf.castShadow=true;g.add(leaf);
+    let hx=hor?hp:d.line,hy=hor?d.line:hp,od;
+    if(d.slide){od=[-dir[0],-dir[1]];hx+=dir[0]*w*.12+sd[0]*8;hy+=dir[1]*w*.12+sd[1]*8}
+    else{const an=82*Math.PI/180;od=[Math.cos(an)*dir[0]+Math.sin(an)*sd[0],Math.cos(an)*dir[1]+Math.sin(an)*sd[1]];
+      const pts=[];for(let i=0;i<=16;i++){const t=an*i/16;pts.push(new THREE.Vector3(hx+w*(Math.cos(t)*dir[0]+Math.sin(t)*sd[0]),1.5,hy+w*(Math.cos(t)*dir[1]+Math.sin(t)*sd[1])))}
+      world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7a5a44})))}
+    g.position.set(hx,0,hy);g.rotation.y=Math.atan2(-od[1],od[0]);world.add(g)})}
+
+/* furniture builders: local x = length (w), local z = depth (d), back at -z */
+function chairAt(g,x,z,ry,c){const s=new THREE.Group();B(s,42,5,42,0,42,0,c);B(s,42,42,5,0,47,-19,c);B(s,34,42,34,0,0,0,'#3a332d');s.position.set(x,0,z);s.rotation.y=ry;g.add(s)}
+function buildItem(it){const g=new THREE.Group(),w=it.w,d=it.d,c=it.c,cut=S.cut;
+  switch(it.t){
+  case'bed':B(g,w,28,d,0,0,0,'#6b5544');B(g,w-4,20,d-6,0,28,2,'#f4f1ea');B(g,w-4,6,d*.62,0,46,d*.19-1,c);B(g,w,95,6,0,0,-d/2+3,c);
+    (w>130?[-w/4,w/4]:[0]).forEach(x=>B(g,Math.min(60,w*.42),10,38,x,48,-d/2+30,'#ffffff'));break;
+  case'wardrobe':B(g,w,it.h||235,d,0,0,0,c);for(let x=-w/2+50;x<w/2-5;x+=50)B(g,1,(it.h||235)-10,1,x,5,d/2,'#8c8172');break;
+  case'shelf':{const h=it.h||170;B(g,w,h,d,0,0,0,c);if(h>100)for(let y=40;y<h;y+=40)B(g,w-6,2,1,0,y,d/2,'#8c8172')}break;
+  case'nightstand':B(g,w,48,d,0,0,0,c);C(g,9,22,0,48,0,'#f1e3c4');break;
+  case'desk':case'deskpc':B(g,w,4,d,0,71,0,c);B(g,4,71,d-6,-w/2+4,0,0,c);B(g,4,71,d-6,w/2-4,0,0,c);
+    if(it.t==='deskpc'){B(g,62,36,3,0,88,-d/2+12,'#16181a');B(g,20,13,12,0,75,-d/2+12,'#16181a');B(g,42,2,14,0,75,6,'#2b2e31')}break;
+  case'chair':chairAt(g,0,0,0,c);break;
+  case'stool':C(g,w/2,5,0,63,0,c);C(g,3,63,0,0,0,'#2a2622');C(g,w/2-2,2,0,0,0,'#2a2622');break;
+  case'dining':{B(g,w,5,d,0,72,0,c);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(q=>B(g,6,72,6,q[0]*(w/2-10),0,q[1]*(d/2-10),c));
+    const n=Math.max(1,Math.floor(w/60));for(let i=0;i<n;i++){const x=-w/2+w/n*(i+.5);chairAt(g,x,-d/2-12,0,'#d8cbb6');chairAt(g,x,d/2+12,Math.PI,'#d8cbb6')}}break;
+  case'sofa':B(g,w,40,d,0,0,0,c);B(g,w,38,22,0,40,-d/2+11,c);B(g,18,20,d,-w/2+9,40,0,c);B(g,18,20,d,w/2-9,40,0,c);
+    for(let i=0,n=Math.max(1,Math.round(w/90));i<n;i++)B(g,(w-44)/n-4,8,d-30,-w/2+22+(w-44)/n*(i+.5),40,10,'#c9bfb1');break;
+  case'armchair':B(g,w,38,d,0,0,0,c);B(g,w,40,18,0,38,-d/2+9,c);B(g,14,18,d,-w/2+7,38,0,c);B(g,14,18,d,w/2-7,38,0,c);break;
+  case'rug':{const b=B(g,w,1.2,d,0,0.6,0,c,{roughness:1});b.castShadow=false}break;
+  case'coffee':B(g,w,4,d,0,36,0,c);B(g,w-14,36,d-14,0,0,0,'#3a332d');break;
+  case'tv':B(g,w,42,d,0,0,0,c);B(g,Math.min(w-20,145),80,4,0,95,-d/2+4,'#111315');break;
+  case'plant':C(g,w*.36,36,0,0,0,'#b98f6d');C(g,w*.7,70,0,40,0,c,sph);C(g,w*.5,50,6,85,-4,c,sph);break;
+  case'toilet':B(g,w,38,16,0,42,-d/2+8,c);B(g,w-4,40,d-18,0,0,3,c);C(g,(w-6)/2,4,0,40,6,'#e9e9e9');break;
+  case'vanity':{B(g,w,34,d,0,50,0,c);B(g,w,4,d,0,84,0,'#f3f0ea');const xs=it.dbl?[-w/4,w/4]:[0];
+    xs.forEach(x=>{C(g,Math.min(19,d/2-4),3,x,88,2,'#ffffff');C(g,1.6,16,x,88,-d/2+6,'#9aa0a3')});
+    if(cut>110)B(g,w-10,Math.min(cut,190)-110,2,0,110,-d/2+1,'#bcd3da',{roughness:.1,metalness:.5})}break;
+  case'shower':{const t=B(g,w,3,d,0,.5,0,c,{roughness:.5});t.castShadow=false;const gh=Math.min(cut,205);
+    if(gh>3){const p=new THREE.Mesh(unit,GLASS());p.scale.set(w*.62,gh,1.5);p.position.set(-w*.19,gh/2,d/2-1);g.add(p)}
+    C(g,1.6,Math.min(cut,210),w/2-12,0,-d/2+10,'#9aa0a3');if(cut>208){C(g,14,2,w/2-12,208,-d/2+34,'#9aa0a3');B(g,2,2,26,w/2-12,208,-d/2+22,'#9aa0a3')}
+    if(it.bench)B(g,w-70,45,34,-28,3,-d/2+18,'#c7bca9');B(g,36,22,1,-w/2+34,110,-d/2+1,'#8a6a52')}break;
+  case'tub':B(g,w,56,d,0,0,0,c);{const b=B(g,w-14,2,d-14,0,55,0,'#cfe1e6',{roughness:.2});b.castShadow=false}C(g,1.6,18,w/2-12,56,-d/2+8,'#9aa0a3');break;
+  case'washer':B(g,w,85,d,0,0,0,c);{const o=new THREE.Mesh(cyl,M('#2f3336'));o.scale.set(34,2,34);o.rotation.x=Math.PI/2;o.position.set(0,45,d/2+.6);g.add(o)}break;
+  case'counter':B(g,w,82,d-3,0,8,-1.5,c);B(g,w,8,d-8,0,0,-4,'#2a2622');B(g,w,4,d,0,90,0,'@top',{roughness:.4});
+    for(let x=-w/2+60;x<w/2-5;x+=60)B(g,1,78,1,x,10,d/2-2.5,'#3a2f27');
+    if(it.sink!=null){B(g,52,1.5,40,it.sink,93.4,0,'#8f979b',{metalness:.6,roughness:.3});C(g,1.6,26,it.sink,94,-d/2+8,'#9aa0a3');C(g,1.2,18,it.sink+16,94,-d/2+8,'#c9a27f')}
+    if(it.dw)B(g,58,3,1,it.sink-62,78,d/2-2.4,'#3a2f27');break;
+  case'upper':B(g,w,Math.min(75,Math.max(0,cut-150)),d,0,150,0,c);break;
+  case'tall':B(g,w,Math.min(235,cut),d,0,0,0,c);B(g,1,Math.min(225,cut-5),1,0,5,d/2,'#8c8172');B(g,1.5,60,2,8,95,d/2+1,'#3a2f27');break;
+  case'island':B(g,w,82,d-12,0,8,0,c);B(g,w-10,8,d-22,0,0,0,'#2a2622');B(g,w+4,4,d+2,0,90,0,'@top',{roughness:.4});
+    B(g,80,1,52,-w/2+65,94,-6,'#141516',{roughness:.2});[[-18,-12],[18,-12],[-18,10],[18,10]].forEach(q=>C(g,9,.4,-w/2+65+q[0],95,-6+q[1],'#3a3d40'));
+    if(cut>205){B(g,90,6,50,-w/2+65,200,-6,'#3a3d40');B(g,24,Math.min(cut,H)-206,24,-w/2+65,206,-6,'#3a3d40')}break;
+  default:B(g,w,60,d,0,0,0,c)}
+  g.position.set(it.x,0,it.y);g.rotation.y=-(it.r||0)*Math.PI/2;g.userData.id=it.id;return g}
+
+function clear(g){for(let i=g.children.length-1;i>=0;i--){const o=g.children[i];g.remove(o);o.traverse(n=>{if(n.geometry&&n.geometry!==unit&&n.geometry!==cyl&&n.geometry!==sph)n.geometry.dispose();if(n.material&&n.material.map){n.material.map.dispose();n.material.dispose()}})}}
+let sel=null,helper=null;
+function draw(){Object.values(mcache).forEach(m=>m.dispose());mcache={};clear(world);clear(furn);
+  buildWalls();buildFloors();buildDoors();items().forEach(i=>furn.add(buildItem(i)));
+  if(helper){scene.remove(helper);helper=null}
+  const sg=sel&&furn.children.find(c=>c.userData.id===sel);
+  if(sg){helper=new THREE.BoxHelper(sg,0xd98a3d);scene.add(helper)}else sel=null;
+  ui();render()}
+function render(){renderer.render(scene,camera)}
+function resize(){const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render()}
+new ResizeObserver(resize).observe(canvas.parentElement);
+controls.addEventListener('change',render);
+
+/* ---------- selection and dragging ---------- */
+const ray=new THREE.Raycaster(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);let drag=null;
+function ndc(e){const r=canvas.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1)}
+function pick(e){ray.setFromCamera(ndc(e),camera);const hits=ray.intersectObjects(furn.children,true);if(!hits.length)return null;
+  // rugs are picked only when nothing else is under the pointer
+  let best=null;for(const h of hits){let o=h.object;while(o.parent!==furn)o=o.parent;const it=items().find(i=>i.id===o.userData.id);if(!best)best=o;if(it&&it.t!=='rug')return o}return best}
+function floorPt(e){ray.setFromCamera(ndc(e),camera);const p=new THREE.Vector3();return ray.ray.intersectPlane(floorPlane,p)?p:null}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const o=pick(e);
+  if(o){const p=floorPt(e);if(!p)return;controls.enabled=false;sel=o.userData.id;drag={o,dx:o.position.x-p.x,dz:o.position.z-p.z,moved:false};
+    if(helper)scene.remove(helper);helper=new THREE.BoxHelper(o,0xd98a3d);scene.add(helper);canvas.setPointerCapture(e.pointerId);ui();render()}
+  else drag={empty:true,x:e.clientX,y:e.clientY}},{capture:true});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.empty)return;const p=floorPt(e);if(!p)return;
+  drag.o.position.x=Math.round((p.x+drag.dx)/5)*5;drag.o.position.z=Math.round((p.z+drag.dz)/5)*5;drag.moved=true;helper.update();render()});
+function endDrag(e){if(!drag)return;if(drag.empty){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4&&sel){sel=null;draw()}}
+  else{controls.enabled=true;if(drag.moved)edit({x:drag.o.position.x,y:drag.o.position.z},true)}drag=null}
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+function edit(ch,quiet){if(!sel)return;const ad=S.added.find(i=>i.id===sel);
+  if(ad){if(ch.del)S.added=S.added.filter(i=>i!==ad);else Object.assign(ad,ch)}else S.mods[sel]=Object.assign(S.mods[sel]||{},ch);
+  save();if(ch.del)sel=null;if(!quiet)draw();else ui()}
+
+/* ---------- camera ---------- */
+function view(tx,ty,dist,top){dist*=Math.max(1,1.45/camera.aspect);controls.target.set(tx,0,ty);if(top)camera.position.set(tx,dist,ty+1);else camera.position.set(tx-dist*.25,dist*.75,ty+dist*.7);controls.update();render()}
+$('vIso').onclick=()=>view(650,150,1800);$('vTop').onclick=()=>view(650,160,1750,true);
+const gt=$('goto');function fillGoto(){const v=gt.value;gt.innerHTML='<option value="">מעבר לחדר...</option>'+roomList().map((r,i)=>'<option value="'+i+'">'+r.n+'</option>').join('');gt.value=''}
+gt.onchange=()=>{const r=roomList()[+gt.value];if(gt.value===''||!r)return;const q=r.r;view((q[0]+q[2])/2,(q[1]+q[3])/2,Math.max(q[2]-q[0],q[3]-q[1])*1.9+250);gt.value=''};
+
+/* ---------- panel ---------- */
+function ui(){const p=P();
+  $('layEx').className=p.prop?'':'on';$('layProp').className=p.prop?'on':'';$('drEx').className=p.rec?'':'on';$('drRec').className=p.rec?'on':'';
+  $('dShift').value=S.d;$('dVal').textContent=S.d;$('wcCancel').checked=S.wc;$('luxe').checked=S.luxe;$('swap').checked=S.swap;
+  ['dShift','wcCancel','luxe'].forEach(i=>$(i).disabled=!p.prop);
+  $('cut').value=S.cut;$('cutVal').textContent=S.cut;$('labels').checked=S.labels;
+  $('mLow').value=S.mat.low;$('mUp').value=S.mat.up;$('mTop').value=S.mat.top;$('mFloor').value=S.mat.floor;$('mWet').value=S.mat.wet;$('mWall').value=S.mat.wall;
+  const m2=(a,b)=>(a*b/1e4).toFixed(1)+' מ"ר';
+  $('stats').innerHTML='<span>פינת אוכל</span><b>'+(231+p.d)+' × 257 ס"מ</b><span>חדר רחצה כללי</span><b>'+m2(180-p.d,247)+'</b><span>חדר שירות</span><b>'+m2(175,p.wcC?247:139)+'</b><span>שירותי אורחים</span><b>'+(p.wcC?'בוטלו':m2(175,98))+'</b>';
+  const it=sel&&items().find(i=>i.id===sel);$('selBox').hidden=!it;$('selNone').hidden=!!it;
+  if(it){$('selName').textContent=NAMES[it.t]||'רהיט';$('selW').value=it.w;$('selD').value=it.d;const c=col(it.c);$('selColor').value=/^#[0-9a-f]{6}$/i.test(c)?c:'#888888'}
+  fillGoto()}
+const set=(k,v)=>{S[k]=v;save();draw()};
+$('layEx').onclick=()=>set('layout','ex');$('layProp').onclick=()=>set('layout','prop');
+$('drEx').onclick=()=>set('doors','ex');$('drRec').onclick=()=>set('doors','rec');
+$('dShift').oninput=e=>set('d',+e.target.value);$('wcCancel').onchange=e=>set('wc',e.target.checked);$('luxe').onchange=e=>set('luxe',e.target.checked);
+$('swap').onchange=e=>set('swap',e.target.checked);$('cut').oninput=e=>set('cut',+e.target.value);$('labels').onchange=e=>set('labels',e.target.checked);
+[['mLow','low'],['mUp','up'],['mTop','top'],['mFloor','floor'],['mWet','wet'],['mWall','wall']].forEach(q=>$(q[0]).oninput=e=>{S.mat[q[1]]=e.target.value;save();draw()});
+Object.keys(PRESETS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.mat=Object.assign({},PRESETS[n]);save();draw()};$('presets').appendChild(b)});
+$('rot').onclick=()=>{const it=items().find(i=>i.id===sel);if(it)edit({r:((it.r||0)+1)%4})};
+$('del').onclick=()=>edit({del:true});
+$('selColor').oninput=e=>edit({c:e.target.value});
+$('selW').onchange=e=>edit({w:Math.max(20,Math.min(500,+e.target.value||20))});$('selD').onchange=e=>edit({d:Math.max(20,Math.min(500,+e.target.value||20))});
+$('addType').innerHTML=Object.keys(ADDABLE).map(k=>'<option value="'+k+'">'+NAMES[k]+'</option>').join('');
+$('add').onclick=()=>{const t=$('addType').value,a=ADDABLE[t],id='u'+Date.now();
+  S.added.push({id,t,x:Math.round(controls.target.x/5)*5,y:Math.round(controls.target.z/5)*5,r:0,w:a[0],d:a[1],c:a[2]});sel=id;save();draw()};
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));sel=null;save();draw()};
+
+resize();view(650,150,1800);draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+})();
+</script>
+</body></html>
