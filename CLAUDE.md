@@ -7,6 +7,7 @@
 - פותחים את `index.html` ישירות בדפדפן (לחיצה כפולה). לא צריך שרת ולא `npm install`.
 - צריך חיבור לאינטרנט: Three.js r128 ו-OrbitControls נטענים מ-CDN (cdnjs / jsdelivr), והגופן Heebo נטען מ-Google Fonts.
 - `package-lock.json` ריק ולא בשימוש.
+- הפרויקט מנוהל ב-git (ענף `main`). במחשב חדש: `git clone <כתובת הריפו>`, ובסוף כל יום עבודה `git add -A && git commit -m "..." && git push`.
 
 ## קבצים וגרסאות
 | קובץ | מה הוסיף |
