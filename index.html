@@ -840,7 +840,7 @@ function card(){const it=sel&&items().find(i=>i.id===sel);$('card').hidden=!it;i
   if(key!==cardKey){ // rebuild only for a different item, so an open colour picker stays open
     cardKey=key;const box_=$('parts');box_.textContent='';
     list.forEach(q=>{const k=q[0],wrap=document.createElement('div'),row=document.createElement('div'),lab=document.createElement('label'),inp=document.createElement('input'),sw=document.createElement('div');
-      wrap.dataset.k=k;row.className='row';sw.className='sw';lab.textContent=q[1];lab.htmlFor='part_'+k;inp.type='color';inp.id='part_'+k;inp.oninput=e=>paint(k,e.target.value);row.append(lab,inp);
+      wrap.dataset.k=k;row.className='row';sw.className='sw';lab.textContent=q[1];lab.htmlFor='part_'+k;inp.type='color';inp.id='part_'+k;inp.oninput=inp.onchange=e=>paint(k,e.target.value);row.append(lab,inp);
       SETS[k].forEach(hex=>{const b=document.createElement('button');b.type='button';b.style.background=hex;b.dataset.c=hex;b.setAttribute('aria-label',q[1]+' '+hex);b.onclick=()=>paint(k,hex);sw.appendChild(b)});
       wrap.append(row,sw);box_.appendChild(wrap)});
     $('card').scrollTop=0}
@@ -864,7 +864,7 @@ $('dShift').oninput=e=>{S.d=+e.target.value;save();later()};$('wcCancel').onchan
 $('swap').onchange=e=>set('swap',e.target.checked);$('cut').oninput=e=>{S.cut=+e.target.value;save();later()};$('labels').onchange=e=>set('labels',e.target.checked);
 $('time').oninput=e=>{S.time=+e.target.value;save();$('timeVal').textContent=clock(S.time);light();render()};
 $('plank').onchange=e=>{S.mat.floorType=e.target.value;save();draw()};
-COLORS.forEach(q=>$(q[0]).oninput=e=>{S.mat[q[1]]=e.target.value;save();later()});
+COLORS.forEach(q=>$(q[0]).oninput=$(q[0]).onchange=e=>{S.mat[q[1]]=e.target.value;save();later()}); // change: mobile pickers ("Set") fire only change
 Object.keys(PRESETS).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.mat=Object.assign({},PRESETS[n]);S.style=n;
 save();draw()};$('presets').appendChild(b)});
 $('shot').onclick=()=>{render();const img=$('shotImg');img.src=canvas.toDataURL('image/jpeg',.92);$('shotBox').hidden=false};
